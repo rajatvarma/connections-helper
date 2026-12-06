@@ -14,7 +14,7 @@ body {
     padding: 2vh 2vw;
     max-width: 50vw;
     flex-direction: column;
-    justify-content: center;
+    /* justify-content: space-around; */
 }
 
 #tools-heading {
@@ -35,7 +35,7 @@ body {
     display: flex;
 }
 
-#date-picker button {
+button {
     border: 2px solid black;
     box-shadow: 3px 3px black;
     outline-offset: 1px; /* Moves the outline outward */

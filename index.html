@@ -7,8 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Funnel+Sans:wght@300..800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=dark_mode;light_mode" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=light_mode" />
+    <!-- <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=dark_mode;light_mode" /> -->
+    <!-- <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=light_mode" /> -->
     <title>Connections Helper</title>
 </head>
 <body>
@@ -30,76 +30,131 @@
         <h3>Select game date (for archive subscribers)</h3>
         <div id="date-picker">
             <input type="date" id="history-date" min="2023-06-12" max="new Date().toISOString().split('T')[0]" onchange="dateHandler()"/>
-            <button type="submit" onclick="render()">Get</button>
+            <button type="submit" onclick="render(null)">Get</button>
         </div>
         <div id="colorbar-container">
             <h3>Category Colors</h3>
             <div id="colorbar">
             </div>
         </div>
+        <br>
+        <button style="margin-top: 1vh;" onclick="sortByColors()">Sort by color</button>
     </div>
     <div id="game">
 
     </div>
-    <div class="footer">
-        <p>Contribute <a href="https://github.com/rajatvarma/connections-helper">here</a></p>
-        <p>Contact me <a href="mailto:rajatvarma08@gmail.com">here</a></p>
-    </div>
 </body>
-
-<script src="index.js"></script>
+<div class="footer">
+    <p>Contribute <a href="https://github.com/rajatvarma/connections-helper">here</a></p>
+    <p>Contact me <a href="mailto:rajatvarma08@gmail.com">here</a></p>
+</div>
 
 <script>
-
     const colors = ["aaaaaa", "ba81c4", "b1c4ef", "a0c35a", "f9df6e"]
+    let coloredWords = {}
     let currentColor = colors[0];
     let data = []
     let date = ""
     let darkTheme = false;
-    window.onload = render();
 
+    
+    document.addEventListener("DOMContentLoaded", () => render());
+    
+    let uncoloredWords = []
 
-
-    async function render() {
-        try {
-            const e_ = document.getElementById("words-container")
-            const f_ = document.getElementById("colorbar")
-            while (f_.firstChild) {
-                f_.removeChild(f_.firstChild)
-            }
-            document.getElementById("game").removeChild(e_)
-        } catch (e) {
-            console.error(e)
+    function createWordElement(dataObject) {
+        let returnObject = document.createElement("div");
+        
+        returnObject.classList.add("word");
+        
+        if (dataObject.content) {
+            returnObject.innerText = dataObject.content
+            returnObject.id = `word-${dataObject.content}`;
+        }
+        // In case that they pulled some weird images crap.
+        else if (dataObject.image_url) {
+            const imageElement = document.createElement("img");
+            imageElement.src = dataObject.image_url;
+            imageElement.alt = dataObject.image_alt_text;
+            imageElement.id = dataObject.image_alt_text;
+            returnObject.appendChild(imageElement)
         }
 
-        datePicker = document.getElementById("history-date")
+        let assignedColor = null;
+        returnObject.onclick = () => {
+            if (assignedColor === currentColor) {
+                coloredWords[currentColor] = coloredWords[currentColor].filter(
+                    (existingObject) => existingObject !== dataObject
+                );
+                uncoloredWords.push(dataObject);
+                assignedColor = null;
+                delete returnObject.dataset.color;
+                returnObject.style.backgroundColor = "";
+                return;
+            }
+
+            if (coloredWords[currentColor].length >= 4) {
+                return;
+            }
+
+            if (assignedColor) {
+                coloredWords[assignedColor] = coloredWords[assignedColor].filter(
+                    (existingObject) => existingObject !== dataObject
+                );
+            } else {
+                uncoloredWords = uncoloredWords.filter(
+                    (existingObject) => existingObject !== dataObject
+                );
+            }
+
+            coloredWords[currentColor].push(dataObject);
+            assignedColor = currentColor;
+            returnObject.dataset.color = currentColor;
+            returnObject.style.backgroundColor = "#" + currentColor;
+        };
+
+        return returnObject;
+    }
+
+
+    async function render(suppliedWordList) {
+        console.log("render");
+        colors.forEach((color) => {coloredWords[color] = []})
+        document.getElementById("colorbar").replaceChildren();
+        document.getElementById("words-container")?.remove();
+
+        const datePicker = document.getElementById("history-date")
         datePicker.max = new Date().toISOString().split('T')[0]
         
-
-        try {
-            const serverResponse = await fetch(`/.netlify/functions/index${date.length ? "?date="+date : ""}`);
-            const dataString = await serverResponse.text();
-            
-            data = JSON.parse(dataString);
-        } catch {   
-            data = [
-                {content: "recommendation"},
-                {content: "responsibility"},
-                {content: "disappointment"},
-                {content: "representative"},
-                {content: "extraterrestrial"},
-                {content: "superintendent"},
-                {content: "constitutional"},
-                {content: "administration"},
-                {content: "characteristic"},
-                {content: "discrimination"},
-                {content: "rehabilitation"},
-                {content: "infrastructure"},
-                {content: "correspondence"},
-                {content: "identification"},
-                {content: "identification"},
-                {content: "identification"}]
+        if (!suppliedWordList) {
+            try {
+                const serverResponse = await fetch(`/.netlify/functions/index${date.length ? "?date="+date : ""}`).catch(() => {});
+                const dataString = await serverResponse.text();
+                
+                data = JSON.parse(dataString);
+            } catch {
+                data = [
+                    {content: "recommendation"},
+                    {content: "responsibility"},
+                    {content: "disappointment"},
+                    {content: "representative"},
+                    {content: "extraterrestrial"},
+                    {content: "superintendent"},
+                    {content: "constitutional"},
+                    {content: "administration"},
+                    {content: "characteristic"},
+                    {content: "discrimination"},
+                    {content: "rehabilitation"},
+                    {content: "infrastructure"},
+                    {content: "correspondence"},
+                    {content: "identification"},
+                    {content: "identification"},
+                    {content: "identification"}]
+                }
+        } else {
+            data = suppliedWordList;
         }
+        uncoloredWords = [...data];
 
         const toolsElement = document.getElementById("colorbar")
         colors.forEach((color) => {
@@ -123,28 +178,9 @@
         el.id = "words-container";  
         document.getElementById("game").appendChild(el)
         data.forEach((item) => {
-            let word = document.createElement("div");
-            word.classList.add("word");
-            if (item.content) {
-                word.innerText = item.content
-                word.id = `word-${item.content}`;
-            } else if (item.image_url) {
-                const imageElement = document.createElement("img");
-                imageElement.src = item.image_url;
-                imageElement.alt = item.image_alt_text;
-                imageElement.id = item.image_alt_text;
-                word.appendChild(imageElement)
-            }
-
-            word.onclick = (() => {
-                if (word.style.backgroundColor != "") {
-                    word.style.backgroundColor = "";
-                } else {
-                    word.style.backgroundColor = "#" + currentColor;
-                }
-            });
-            el.appendChild(word);
+            el.appendChild(createWordElement(item));
         })
+        console.log(coloredWords)
     };
 
     function dateHandler(word) {
@@ -171,7 +207,18 @@
                 icon.style.fill = "";
             });
         }
+    }
 
+    function sortByColors() {
+        const wordsContainer = document.getElementById("words-container");
+        const words = Array.from(wordsContainer.children);
+        words.sort((first, second) => {
+            const firstColor = colors.indexOf(first.dataset.color);
+            const secondColor = colors.indexOf(second.dataset.color);
+            return (firstColor === -1 ? colors.length : firstColor)
+                - (secondColor === -1 ? colors.length : secondColor);
+        });
+        wordsContainer.append(...words);
     }
 
 </script>

@@ -9,11 +9,15 @@
   "scripts": {
     "start": "vercel dev",
     "deploy": "vercel deploy",
-    "deploy:prod": "vercel deploy --prod"
+    "deploy:prod": "vercel deploy --prod",
+    "test": "playwright test"
   },
   "dependencies": {
     "@netlify/functions": "^3.1.10",
     "netlify-cli": "^21.5.0",
     "typescript": "^5.8.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }
